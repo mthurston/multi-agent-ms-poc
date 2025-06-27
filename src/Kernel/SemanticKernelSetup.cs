@@ -23,13 +23,6 @@ public static class SemanticKernelExtensions
         // Ensure we're using the OpenAI-compatible endpoint for Ollama
         var ollamaEndpoint = baseUrl.TrimEnd('/') + "/v1";
 
-        // Log configuration being used
-        var serviceProvider = services.BuildServiceProvider();
-        var logger = serviceProvider.GetService<ILogger<SemanticKernelSetup>>();
-        logger?.LogInformation("🔧 Configuring Semantic Kernel with Ollama endpoint: {Endpoint}", ollamaEndpoint);
-        logger?.LogInformation("🔧 Using model: {Model}, Timeout: {Timeout}s, Max Retries: {MaxRetries}", 
-            defaultModel, timeoutSeconds, maxRetries);
-
         services.AddKernel()
             .AddOpenAIChatCompletion(
                 modelId: defaultModel,

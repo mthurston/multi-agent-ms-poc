@@ -160,7 +160,9 @@ public class InteractiveSession : IInteractiveSession
             return;
         }
 
-        // Show typing indicator
+        string finalResponse = string.Empty;
+
+        // Show typing indicator and process input
         await AnsiConsole.Status()
             .Spinner(Spinner.Known.Dots)
             .SpinnerStyle(Style.Parse("green"))
@@ -168,7 +170,7 @@ public class InteractiveSession : IInteractiveSession
             {
                 try
                 {
-                    var response = await _currentAgent.ProcessAsync(input, 
+                    finalResponse = await _currentAgent.ProcessAsync(input, 
                         string.IsNullOrEmpty(_currentModelOverride) ? null : _currentModelOverride);
                     
                     ctx.Status($"[green]Response ready![/]");
@@ -180,10 +182,6 @@ public class InteractiveSession : IInteractiveSession
                     throw;
                 }
             });
-
-        // Get and display the response
-        var finalResponse = await _currentAgent.ProcessAsync(input, 
-            string.IsNullOrEmpty(_currentModelOverride) ? null : _currentModelOverride);
 
         // Create a panel for the response
         var panel = new Panel(finalResponse)
