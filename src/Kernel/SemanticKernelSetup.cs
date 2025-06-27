@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 using Microsoft.SemanticKernel.Connectors.OpenAI;
@@ -17,11 +18,14 @@ public static class SemanticKernelExtensions
         var baseUrl = ollamaConfig["BaseUrl"] ?? "http://localhost:11434";
         var defaultModel = ollamaConfig["DefaultModel"] ?? "qwen3:latest";
 
+        // Ensure we're using the OpenAI-compatible endpoint for Ollama
+        var ollamaEndpoint = baseUrl.TrimEnd('/') + "/v1";
+
         services.AddKernel()
             .AddOpenAIChatCompletion(
                 modelId: defaultModel,
                 apiKey: "not-used", // Ollama doesn't require API key
-                httpClient: new HttpClient() { BaseAddress = new Uri(baseUrl) });
+                httpClient: new HttpClient() { BaseAddress = new Uri(ollamaEndpoint) });
 
         services.AddSingleton<ISemanticKernelSetup, SemanticKernelSetup>();
         
@@ -39,11 +43,13 @@ public class SemanticKernelSetup : ISemanticKernelSetup
 {
     private readonly IConfiguration _configuration;
     private readonly IServiceProvider _serviceProvider;
+    private readonly ILogger<SemanticKernelSetup> _logger;
 
-    public SemanticKernelSetup(IConfiguration configuration, IServiceProvider serviceProvider)
+    public SemanticKernelSetup(IConfiguration configuration, IServiceProvider serviceProvider, ILogger<SemanticKernelSetup> logger)
     {
         _configuration = configuration;
         _serviceProvider = serviceProvider;
+        _logger = logger;
     }
 
     public async Task<SKKernel> CreateKernelAsync(string? modelOverride = null)
@@ -52,19 +58,38 @@ public class SemanticKernelSetup : ISemanticKernelSetup
         var baseUrl = ollamaConfig["BaseUrl"] ?? "http://localhost:11434";
         var model = modelOverride ?? ollamaConfig["DefaultModel"] ?? "qwen3:latest";
 
+        // Ensure we're using the OpenAI-compatible endpoint for Ollama
+        var ollamaEndpoint = baseUrl.TrimEnd('/') + "/v1";
+
+        _logger.LogInformation("Creating Semantic Kernel with Ollama endpoint: {Endpoint}, Model: {Model}", 
+            ollamaEndpoint, model);
+
         var kernelBuilder = SKKernel.CreateBuilder();
         
-        kernelBuilder.AddOpenAIChatCompletion(
-            modelId: model,
-            apiKey: "not-used",
-            httpClient: new HttpClient() { BaseAddress = new Uri(baseUrl) });
+        try
+        {
+            kernelBuilder.AddOpenAIChatCompletion(
+                modelId: model,
+                apiKey: "not-used",
+                httpClient: new HttpClient() { 
+                    BaseAddress = new Uri(ollamaEndpoint),
+                    Timeout = TimeSpan.FromSeconds(60)
+                });
 
-        var kernel = kernelBuilder.Build();
-        
-        // Add any plugins here in the future
-        await Task.CompletedTask;
-        
-        return kernel;
+            var kernel = kernelBuilder.Build();
+            
+            // Add any plugins here in the future
+            await Task.CompletedTask;
+            
+            _logger.LogInformation("Semantic Kernel created successfully");
+            return kernel;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to create Semantic Kernel. Ensure Ollama is running at {Endpoint} and model {Model} is available", 
+                ollamaEndpoint, model);
+            throw;
+        }
     }
 
     public async Task<IChatCompletionService> GetChatCompletionServiceAsync(string? modelOverride = null)
