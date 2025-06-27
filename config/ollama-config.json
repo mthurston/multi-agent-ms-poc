@@ -1,0 +1,46 @@
+﻿{
+    "connectionSettings": {
+        "baseUrl": "http://localhost:11434",
+        "timeoutSeconds": 60,
+        "retryDelay": 1000,
+        "retryAttempts": 3
+    },
+    "models": [
+        {
+            "name": "deepseek-r1:1.5b",
+            "isDefault": true,
+            "description": "Ollama model - Optimized for reasoning and analytical tasks",
+            "category": "thinking",
+            "displayName": "deepseek-r1:1.5b",
+            "parameters": {
+                "topP": 0.8,
+                "maxTokens": 12288,
+                "temperature": 0.3
+            }
+        },
+        {
+            "name": "qwen3:latest",
+            "isDefault": false,
+            "description": "Ollama model - Optimized for reasoning and analytical tasks",
+            "category": "thinking",
+            "displayName": "qwen3:latest",
+            "parameters": {
+                "topP": 0.8,
+                "maxTokens": 12288,
+                "temperature": 0.3
+            }
+        },
+        {
+            "name": "qwq:latest",
+            "isDefault": false,
+            "description": "Ollama model - Balanced settings for general purpose use",
+            "category": "general",
+            "displayName": "qwq:latest",
+            "parameters": {
+                "topP": 0.9,
+                "maxTokens": 6144,
+                "temperature": 0.7
+            }
+        }
+    ]
+}
